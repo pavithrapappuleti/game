@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NumQuest – Number Guessing Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d1a;
+    --panel: #14142a;
+    --border: #2a2a50;
+    --accent: #f7c948;
+    --accent2: #ff5e7d;
+    --accent3: #4ef0c4;
+    --text: #e8e8ff;
+    --muted: #7070a0;
+    --win: #4ef0c4;
+    --lose: #ff5e7d;
+    --higher: #ff9b3d;
+    --lower: #4eaaff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Stars background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 10%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 80%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 40%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 90%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 50%, #fff 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 15%, #fff 0%, transparent 100%),
+      radial-gradient(2px 2px at 45% 35%, rgba(247,201,72,.6) 0%, transparent 100%),
+      radial-gradient(2px 2px at 85% 65%, rgba(78,240,196,.5) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 520px;
+    padding: 20px 16px 60px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 32px 0 24px;
+  }
+  .header h1 {
+    font-family: 'Bangers', cursive;
+    font-size: 4rem;
+    letter-spacing: 4px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    line-height: 1;
+    filter: drop-shadow(0 0 20px rgba(247,201,72,.4));
+  }
+  .header p {
+    color: var(--muted);
+    font-size: .9rem;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* Nav tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 6px;
+    border: 1px solid var(--border);
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: .85rem;
+    cursor: pointer;
+    transition: all .25s;
+    letter-spacing: .5px;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--accent), #e8a800);
+    color: #1a1000;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-bottom: 16px;
+  }
+
+  /* Screen management */
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* HOME SCREEN */
+  .home-hero {
+    text-align: center;
+    padding: 12px 0 8px;
+  }
+  .home-hero .number-display {
+    font-family: 'Bangers', cursive;
+    font-size: 5rem;
+    letter-spacing: 8px;
+    background: linear-gradient(135deg, var(--accent3), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { filter: drop-shadow(0 0 10px rgba(78,240,196,.3)); transform: scale(1); }
+    50% { filter: drop-shadow(0 0 25px rgba(78,240,196,.6)); transform: scale(1.04); }
+  }
+  .home-hero p {
+    color: var(--muted);
+    margin: 8px 0 20px;
+    font-size: .95rem;
+  }
+
+  /* Difficulty selector */
+  .diff-label {
+    font-weight: 700;
+    font-size: .85rem;
+    letter-spacing: 1px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .diff-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .diff-btn {
+    padding: 10px 6px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: transparent;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: .8rem;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+  }
+  .diff-btn span { display: block; font-size: 1.3rem; margin-bottom: 2px; }
+  .diff-btn.selected { border-color: var(--accent); background: rgba(247,201,72,.12); color: var(--accent); }
+
+  /* Name input */
+  .name-input-wrap { margin-bottom: 20px; }
+  .name-input-wrap label { display: block; font-size: .85rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .name-input-wrap input {
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .name-input-wrap input:focus { border-color: var(--accent); }
+
+  /* Buttons */
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent), #e8a800);
+    color: #1a1000;
+    font-family: 'Bangers', cursive;
+    font-size: 1.5rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all .2s;
+    box-shadow: 0 6px 20px rgba(247,201,72,.3);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(247,201,72,.45); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-size: .9rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+    margin-top: 10px;
+  }
+  .btn-secondary:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* GAME SCREEN */
+  .game-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .meta-pill {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+  }
+  .meta-pill span { display: block; font-size: 1.1rem; color: var(--text); font-family: 'Bangers', cursive; letter-spacing: 1px; }
+
+  /* Range display */
+  .range-bar {
+    background: var(--bg);
+    border-radius: 50px;
+    height: 10px;
+    margin: 14px 0 6px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .range-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: linear-gradient(90deg, var(--accent3), var(--accent));
+    border-radius: 50px;
+    transition: width .4s cubic-bezier(.34,1.56,.64,1);
+  }
+  .range-labels { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); margin-bottom: 16px; }
+
+  .hint-box {
+    text-align: center;
+    padding: 20px;
+    border-radius: 16px;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    margin-bottom: 16px;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    font-weight: 700;
+    transition: all .3s;
+  }
+  .hint-box.higher { border-color: var(--higher); background: rgba(255,155,61,.08); color: var(--higher); }
+  .hint-box.lower { border-color: var(--lower); background: rgba(78,170,255,.08); color: var(--lower); }
+  .hint-box.win { border-color: var(--win); background: rgba(78,240,196,.08); color: var(--win); animation: winPop .4s ease; }
+  .hint-box.idle { color: var(--muted); }
+  @keyframes winPop {
+    0% { transform: scale(.95); } 60% { transform: scale(1.05); } 100% { transform: scale(1); }
+  }
+
+  .guess-input-row {
+    display: flex;
+    gap: 10px;
+  }
+  .guess-input-row input {
+    flex: 1;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Bangers', cursive;
+    font-size: 1.5rem;
+    text-align: center;
+    letter-spacing: 2px;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .guess-input-row input:focus { border-color: var(--accent); }
+  .guess-input-row button {
+    padding: 14px 22px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, var(--accent2), #c93);
+    background: linear-gradient(135deg, #ff5e7d, #ff9b3d);
+    color: #fff;
+    font-family: 'Bangers', cursive;
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .guess-input-row button:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+  /* History */
+  .history-title { font-size: .75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+  .history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .history-chip {
+    padding: 4px 12px;
+    border-radius: 50px;
+    font-size: .8rem;
+    font-weight: 700;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    animation: chipIn .2s ease;
+  }
+  @keyframes chipIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .history-chip.higher { border-color: var(--higher); color: var(--higher); }
+  .history-chip.lower { border-color: var(--lower); color: var(--lower); }
+  .history-chip.win { border-color: var(--win); color: var(--win); }
+
+  /* Confetti canvas */
+  #confettiCanvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 100;
+    display: none;
+  }
+
+  /* LEADERBOARD */
+  .leaderboard-title {
+    font-family: 'Bangers', cursive;
+    font-size: 1.8rem;
+    letter-spacing: 3px;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .leaderboard-sub { color: var(--muted); font-size: .8rem; margin-bottom: 20px; }
+
+  .lb-filters {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  .lb-filter {
+    padding: 6px 14px;
+    border-radius: 50px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Nunito', sans-serif;
+    font-size: .8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .2s;
+  }
+  .lb-filter.active { background: var(--accent); border-color: var(--accent); color: #1a1000; }
+
+  .lb-table { width: 100%; border-collapse: collapse; }
+  .lb-table th {
+    text-align: left;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    padding: 0 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .lb-table td {
+    padding: 12px 8px;
+    border-bottom: 1px solid rgba(42,42,80,.5);
+    font-size: .9rem;
+    font-weight: 600;
+    vertical-align: middle;
+  }
+  .lb-table tr:last-child td { border-bottom: none; }
+  .lb-table tr { transition: background .15s; }
+  .lb-table tr:hover td { background: rgba(255,255,255,.03); }
+  .lb-table tr.highlight td { background: rgba(247,201,72,.06); }
+
+  .rank-badge {
+    font-family: 'Bangers', cursive;
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .rank-badge.gold { background: rgba(247,201,72,.2); border-color: var(--accent); color: var(--accent); }
+  .rank-badge.silver { background: rgba(192,192,192,.15); border-color: #c0c0c0; color: #c0c0c0; }
+  .rank-badge.bronze { background: rgba(205,127,50,.15); border-color: #cd7f32; color: #cd7f32; }
+
+  .diff-tag {
+    font-size: .65rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 50px;
+    text-transform: uppercase;
+    letter-spacing: .5px;
+  }
+  .diff-tag.easy { background: rgba(78,240,196,.15); color: var(--accent3); }
+  .diff-tag.medium { background: rgba(247,201,72,.15); color: var(--accent); }
+  .diff-tag.hard { background: rgba(255,94,125,.15); color: var(--accent2); }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--muted); }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 10px; }
+
+  /* HOW TO PLAY */
+  .how-step {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    margin-bottom: 18px;
+  }
+  .how-step-num {
+    font-family: 'Bangers', cursive;
+    font-size: 1.4rem;
+    letter-spacing: 1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    min-width: 28px;
+  }
+  .how-step-text h4 { font-size: .95rem; font-weight: 700; margin-bottom: 3px; }
+  .how-step-text p { font-size: .82rem; color: var(--muted); line-height: 1.5; }
+
+  .scoring-table { width: 100%; border-collapse: collapse; }
+  .scoring-table td { padding: 8px 6px; font-size: .85rem; border-bottom: 1px solid rgba(42,42,80,.5); }
+  .scoring-table tr:last-child td { border-bottom: none; }
+
+  /* Trophy animation */
+  .trophy {
+    font-size: 4rem;
+    display: block;
+    text-align: center;
+    margin: 8px 0;
+    animation: trophyBounce .6s ease;
+  }
+  @keyframes trophyBounce {
+    0% { transform: scale(0) rotate(-20deg); opacity: 0; }
+    60% { transform: scale(1.2) rotate(5deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  /* Shake animation on wrong guess */
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+  .shake { animation: shake .35s ease; }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<div class="wrapper">
+  <div class="header">
+    <h1>NumQuest</h1>
+    <p>Can you guess the secret number?</p>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('home')">🏠 Home</button>
+    <button class="tab-btn" onclick="showTab('game')">🎮 Play</button>
+    <button class="tab-btn" onclick="showTab('leaderboard')">🏆 Board</button>
+    <button class="tab-btn" onclick="showTab('howto')">❓ Rules</button>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div id="screen-home" class="screen active">
+    <div class="card">
+      <div class="home-hero">
+        <div class="number-display" id="heroNumber">? ? ?</div>
+        <p>A secret number is waiting to be found!</p>
+      </div>
+      <div class="name-input-wrap">
+        <label>Your Name</label>
+        <input type="text" id="playerName" placeholder="Enter your name..." maxlength="20">
+      </div>
+      <span class="diff-label">Select Difficulty</span>
+      <div class="diff-grid">
+        <button class="diff-btn selected" data-diff="easy" onclick="selectDiff(this)">
+          <span>🟢</span>Easy<br><small style="color:var(--muted);font-size:.7rem">1–50 • 10 tries</small>
+        </button>
+        <button class="diff-btn" data-diff="medium" onclick="selectDiff(this)">
+          <span>🟡</span>Medium<br><small style="color:var(--muted);font-size:.7rem">1–100 • 7 tries</small>
+        </button>
+        <button class="diff-btn" data-diff="hard" onclick="selectDiff(this)">
+          <span>🔴</span>Hard<br><small style="color:var(--muted);font-size:.7rem">1–200 • 5 tries</small>
+        </button>
+      </div>
+      <button class="btn-primary" onclick="startGame()">🚀 START GAME</button>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="screen-game" class="screen">
+    <div class="card">
+      <div class="game-meta">
+        <div class="meta-pill">Player<span id="metaPlayer">—</span></div>
+        <div class="meta-pill">Range<span id="metaRange">—</span></div>
+        <div class="meta-pill">Tries Left<span id="metaTries">—</span></div>
+        <div class="meta-pill">Score<span id="metaScore">—</span></div>
+      </div>
+
+      <div class="range-bar"><div class="range-fill" id="rangeBar" style="width:100%"></div></div>
+      <div class="range-labels"><span id="rangeLow">1</span><span id="rangeHigh">100</span></div>
+
+      <div class="hint-box idle" id="hintBox">
+        🎯 Enter a number and press Guess!
+      </div>
+
+      <div class="guess-input-row">
+        <input type="number" id="guessInput" placeholder="?" min="1" onkeydown="if(event.key==='Enter') submitGuess()">
+        <button onclick="submitGuess()">GUESS!</button>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <div class="history-title">Previous Guesses</div>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </div>
+    <button class="btn-secondary" onclick="showTab('home')">← Quit Game</button>
+  </div>
+
+  <!-- LEADERBOARD SCREEN -->
+  <div id="screen-leaderboard" class="screen">
+    <div class="card">
+      <div class="leaderboard-title">🏆 Hall of Fame</div>
+      <div class="leaderboard-sub">Top players by score</div>
+
+      <div class="lb-filters">
+        <button class="lb-filter active" onclick="filterLB('all', this)">All</button>
+        <button class="lb-filter" onclick="filterLB('easy', this)">Easy</button>
+        <button class="lb-filter" onclick="filterLB('medium', this)">Medium</button>
+        <button class="lb-filter" onclick="filterLB('hard', this)">Hard</button>
+      </div>
+
+      <div id="lbContent"></div>
+    </div>
+    <button class="btn-secondary" onclick="clearBoard()" style="margin-top:0">🗑 Clear Leaderboard</button>
+  </div>
+
+  <!-- HOW TO PLAY SCREEN -->
+  <div id="screen-howto" class="screen">
+    <div class="card">
+      <div class="leaderboard-title">❓ How to Play</div>
+      <div class="leaderboard-sub" style="margin-bottom:20px">Master the game in 4 steps</div>
+
+      <div class="how-step">
+        <div class="how-step-num">1</div>
+        <div class="how-step-text">
+          <h4>Enter Your Name & Pick Difficulty</h4>
+          <p>Choose Easy (1–50), Medium (1–100), or Hard (1–200). Harder modes give more points!</p>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="how-step-num">2</div>
+        <div class="how-step-text">
+          <h4>Guess the Secret Number</h4>
+          <p>Type a number and press Guess. The game tells you if the secret number is higher or lower.</p>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="how-step-num">3</div>
+        <div class="how-step-text">
+          <h4>Use Your Remaining Tries Wisely</h4>
+          <p>Fewer guesses = bigger score! The coloured bar narrows down your possible range each round.</p>
+        </div>
+      </div>
+      <div class="how-step">
+        <div class="how-step-num">4</div>
+        <div class="how-step-text">
+          <h4>Win & Claim the Leaderboard</h4>
+          <p>Guess correctly and your score is saved. Check the Hall of Fame to see if you made it!</p>
+        </div>
+      </div>
+
+      <hr style="border:none;border-top:1px solid var(--border);margin:4px 0 20px">
+      <div class="leaderboard-title" style="font-size:1.3rem;margin-bottom:10px">⭐ Scoring</div>
+      <table class="scoring-table">
+        <tr><td>Base score per try remaining</td><td style="text-align:right;color:var(--accent);font-weight:800">+100 pts</td></tr>
+        <tr><td>Easy multiplier</td><td style="text-align:right;color:var(--accent3);font-weight:800">×1</td></tr>
+        <tr><td>Medium multiplier</td><td style="text-align:right;color:var(--accent);font-weight:800">×2</td></tr>
+        <tr><td>Hard multiplier</td><td style="text-align:right;color:var(--accent2);font-weight:800">×3</td></tr>
+        <tr><td>Perfect guess (1st try)</td><td style="text-align:right;color:#fff;font-weight:800">Bonus ×2!</td></tr>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+// ─── GAME STATE ────────────────────────────────────────────
+const DIFFICULTY = {
+  easy:   { max: 50,  tries: 10, mult: 1 },
+  medium: { max: 100, tries: 7,  mult: 2 },
+  hard:   { max: 200, tries: 5,  mult: 3 }
+};
+
+let selectedDiff = 'easy';
+let gameState = null;
+let leaderboard = JSON.parse(localStorage.getItem('numquest_lb') || '[]');
+
+// animated hero numbers
+let heroInterval = setInterval(() => {
+  document.getElementById('heroNumber').textContent =
+    Array.from({length:3}, () => Math.floor(Math.random()*9+1)).join(' ');
+}, 800);
+
+function selectDiff(btn) {
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedDiff = btn.dataset.diff;
+}
+
+// ─── TAB NAVIGATION ────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  document.querySelectorAll('.tab-btn')[['home','game','leaderboard','howto'].indexOf(name)].classList.add('active');
+  if (name === 'leaderboard') renderLeaderboard('all');
+}
+
+// ─── START GAME ────────────────────────────────────────────
+function startGame() {
+  const name = document.getElementById('playerName').value.trim() || 'Anonymous';
+  const conf = DIFFICULTY[selectedDiff];
+  const secret = Math.floor(Math.random() * conf.max) + 1;
+
+  gameState = {
+    name, diff: selectedDiff, secret,
+    maxTries: conf.tries, triesLeft: conf.tries,
+    mult: conf.mult, max: conf.max,
+    low: 1, high: conf.max,
+    guesses: [], won: false, over: false
+  };
+
+  document.getElementById('metaPlayer').textContent = name;
+  document.getElementById('metaRange').textContent = `1–${conf.max}`;
+  document.getElementById('metaTries').textContent = conf.tries;
+  document.getElementById('metaScore').textContent = '0';
+  document.getElementById('rangeLow').textContent = '1';
+  document.getElementById('rangeHigh').textContent = conf.max;
+  document.getElementById('rangeBar').style.width = '100%';
+  document.getElementById('hintBox').className = 'hint-box idle';
+  document.getElementById('hintBox').textContent = '🎯 Enter a number and press Guess!';
+  document.getElementById('historyList').innerHTML = '';
+  document.getElementById('guessInput').value = '';
+  document.getElementById('guessInput').min = 1;
+  document.getElementById('guessInput').max = conf.max;
+  document.getElementById('guessInput').disabled = false;
+  document.querySelector('.guess-input-row button').disabled = false;
+
+  showTab('game');
+  setTimeout(() => document.getElementById('guessInput').focus(), 100);
+}
+
+// ─── SUBMIT GUESS ──────────────────────────────────────────
+function submitGuess() {
+  if (!gameState || gameState.over) return;
+
+  const val = parseInt(document.getElementById('guessInput').value);
+  if (isNaN(val) || val < 1 || val > gameState.max) {
+    shakeInput(); return;
+  }
+
+  gameState.triesLeft--;
+  gameState.guesses.push(val);
+
+  const hintBox = document.getElementById('hintBox');
+
+  if (val === gameState.secret) {
+    // WIN
+    gameState.won = true;
+    gameState.over = true;
+    const score = calcScore();
+    gameState.score = score;
+
+    hintBox.className = 'hint-box win';
+    hintBox.innerHTML = `🎉 YES! <strong>${val}</strong> is correct! You WIN!<br><small style="color:var(--muted)">Score: ${score} pts</small>`;
+    addHistoryChip(val, 'win');
+    updateMeta();
+    disableInput();
+    saveScore(gameState.name, gameState.diff, score, gameState.maxTries - gameState.triesLeft);
+    launchConfetti();
+
+    setTimeout(() => {
+      if (confirm(`🏆 Congrats ${gameState.name}! You scored ${score} pts in ${gameState.maxTries - gameState.triesLeft} guesses!\n\nView Leaderboard?`)) {
+        showTab('leaderboard');
+      }
+    }, 800);
+
+  } else if (gameState.triesLeft === 0) {
+    // LOSE
+    gameState.over = true;
+    hintBox.className = 'hint-box lower';
+    hintBox.innerHTML = `💀 Game Over! The number was <strong>${gameState.secret}</strong>`;
+    addHistoryChip(val, val < gameState.secret ? 'higher' : 'lower');
+    updateMeta();
+    disableInput();
+
+  } else {
+    // Hint
+    if (val < gameState.secret) {
+      gameState.low = Math.max(gameState.low, val + 1);
+      hintBox.className = 'hint-box higher';
+      hintBox.innerHTML = `📈 Too LOW! Go Higher ↑<br><small style="color:var(--muted)">Hint: between ${gameState.low} and ${gameState.high}</small>`;
+      addHistoryChip(val, 'higher');
+    } else {
+      gameState.high = Math.min(gameState.high, val - 1);
+      hintBox.className = 'hint-box lower';
+      hintBox.innerHTML = `📉 Too HIGH! Go Lower ↓<br><small style="color:var(--muted)">Hint: between ${gameState.low} and ${gameState.high}</small>`;
+      addHistoryChip(val, 'lower');
+    }
+    document.getElementById('rangeLow').textContent = gameState.low;
+    document.getElementById('rangeHigh').textContent = gameState.high;
+    const pct = ((gameState.high - gameState.low + 1) / gameState.max) * 100;
+    document.getElementById('rangeBar').style.width = pct + '%';
+    updateMeta();
+  }
+
+  document.getElementById('guessInput').value = '';
+  document.getElementById('guessInput').focus();
+}
+
+function calcScore() {
+  const bonus = gameState.guesses.length === 1 ? 2 : 1;
+  return gameState.triesLeft * 100 * gameState.mult * bonus;
+}
+
+function updateMeta() {
+  document.getElementById('metaTries').textContent = gameState.triesLeft;
+  document.getElementById('metaScore').textContent = gameState.won ? gameState.score : '—';
+}
+
+function addHistoryChip(val, type) {
+  const chip = document.createElement('div');
+  chip.className = `history-chip ${type}`;
+  const icon = type === 'higher' ? '↑' : type === 'lower' ? '↓' : '✓';
+  chip.textContent = `${icon} ${val}`;
+  document.getElementById('historyList').appendChild(chip);
+}
+
+function disableInput() {
+  document.getElementById('guessInput').disabled = true;
+  document.querySelector('.guess-input-row button').disabled = true;
+}
+
+function shakeInput() {
+  const inp = document.getElementById('guessInput');
+  inp.classList.add('shake');
+  setTimeout(() => inp.classList.remove('shake'), 400);
+}
+
+// ─── LEADERBOARD ───────────────────────────────────────────
+function saveScore(name, diff, score, guesses) {
+  leaderboard.push({ name, diff, score, guesses, date: new Date().toLocaleDateString() });
+  leaderboard.sort((a, b) => b.score - a.score);
+  if (leaderboard.length > 50) leaderboard = leaderboard.slice(0, 50);
+  localStorage.setItem('numquest_lb', JSON.stringify(leaderboard));
+}
+
+let lbFilter = 'all';
+function filterLB(diff, btn) {
+  lbFilter = diff;
+  document.querySelectorAll('.lb-filter').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderLeaderboard(diff);
+}
+
+function renderLeaderboard(diff) {
+  const filtered = diff === 'all' ? leaderboard : leaderboard.filter(e => e.diff === diff);
+  const el = document.getElementById('lbContent');
+
+  if (filtered.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">🎮</div><p>No scores yet.<br>Be the first to play!</p></div>`;
+    return;
+  }
+
+  const rows = filtered.slice(0, 10).map((entry, i) => {
+    const medal = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
+    const rankContent = medal ? { gold:'🥇', silver:'🥈', bronze:'🥉' }[medal] : (i + 1);
+    const isMe = gameState && entry.name === gameState.name && entry.score === gameState.score;
+    return `
+      <tr class="${isMe ? 'highlight' : ''}">
+        <td><div class="rank-badge ${medal}">${rankContent}</div></td>
+        <td style="font-weight:800">${entry.name}</td>
+        <td><span class="diff-tag ${entry.diff}">${entry.diff}</span></td>
+        <td style="font-family:'Bangers',cursive;font-size:1.1rem;color:var(--accent)">${entry.score}</td>
+        <td style="color:var(--muted)">${entry.guesses} tries</td>
+        <td style="color:var(--muted);font-size:.75rem">${entry.date}</td>
+      </tr>`;
+  }).join('');
+
+  el.innerHTML = `
+    <table class="lb-table">
+      <thead><tr>
+        <th>#</th><th>Name</th><th>Diff</th><th>Score</th><th>Tries</th><th>Date</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function clearBoard() {
+  if (confirm('Clear the entire leaderboard? This cannot be undone.')) {
+    leaderboard = [];
+    localStorage.removeItem('numquest_lb');
+    renderLeaderboard(lbFilter);
+  }
+}
+
+// ─── CONFETTI ──────────────────────────────────────────────
+function launchConfetti() {
+  const canvas = document.getElementById('confettiCanvas');
+  canvas.style.display = 'block';
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#f7c948','#ff5e7d','#4ef0c4','#4eaaff','#ff9b3d','#c084fc'];
+  const particles = Array.from({length: 120}, () => ({
+    x: Math.random() * canvas.width,
+    y: Math.random() * -100,
+    r: Math.random() * 6 + 3,
+    d: Math.random() * 120 + 80,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    tilt: Math.random() * 10 - 10,
+    tiltAngle: 0,
+    tiltSpeed: Math.random() * 0.05 + 0.02,
+    speed: Math.random() * 2 + 1.5
+  }));
+
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => {
+      p.tiltAngle += p.tiltSpeed;
+      p.y += p.speed;
+      p.tilt = Math.sin(p.tiltAngle) * 15;
+      ctx.beginPath();
+      ctx.lineWidth = p.r;
+      ctx.strokeStyle = p.color;
+      ctx.moveTo(p.x + p.tilt + p.r / 3, p.y);
+      ctx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r / 3);
+      ctx.stroke();
+    });
+    frame++;
+    if (frame < 180) requestAnimationFrame(draw);
+    else { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.style.display = 'none'; }
+  }
+  draw();
+}
+</script>
+</body>
+</html>
